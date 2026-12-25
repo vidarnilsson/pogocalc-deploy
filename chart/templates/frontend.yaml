@@ -1,0 +1,49 @@
+{{- if .Values.frontend.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pogocalc-frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: pogocalc-frontend}
+  template:
+    metadata:
+      labels: {app: pogocalc-frontend}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101 # nginx
+        runAsGroup: 101
+      containers:
+        - name: frontend
+          image: {{ .Values.frontend.image }}
+          ports:
+            - {name: http, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.frontend.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp} # nginx keeps its pid and buffers here
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 50Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pogocalc-frontend
+spec:
+  selector: {app: pogocalc-frontend}
+  ports:
+    - {name: http, port: 8080, targetPort: http}
+{{- end }}

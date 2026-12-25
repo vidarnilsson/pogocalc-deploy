@@ -1,0 +1,37 @@
+app:
+  image: ghcr.io/vidarnilsson/pogocalc:0.4.0
+  # Whole cores. Used both as the CPU limit and as OCR_WORKERS.
+  cpu: 4
+  cpuRequest: 500m
+  memoryRequest: 128Mi
+  memoryLimit: 1Gi
+  goMemLimit: 800MiB # below memoryLimit, so Go collects garbage before the pod is killed
+  ipRetentionDays: 30
+
+ingress:
+  hosts:
+    - pogocalc.vinlaro.com
+    - api.pogocalc.app
+
+frontend:
+  # Turn on once the image below is published and the cluster can pull it.
+  enabled: false
+  image: ghcr.io/vidarnilsson/pogocalc-frontend:0.1.0
+  host: pogocalc.app # the site; the backend's routes are served here too
+  resources:
+    requests: {cpu: 10m, memory: 16Mi}
+    limits: {cpu: 200m, memory: 64Mi}
+
+database:
+  image: ghcr.io/cloudnative-pg/postgresql:18-minimal-trixie
+  size: 5Gi
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {cpu: "1", memory: 512Mi}
+
+grafana:
+  host: pogo-grafana.vinlaro.com # public; also used for logins and redirects
+  image: grafana/grafana:13.4.0
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {cpu: 500m, memory: 512Mi}
