@@ -105,8 +105,8 @@
         "uid": "pogocalc"
       },
       "gridPos": {
-        "x": 12,
-        "y": 0,
+        "x": 6,
+        "y": 63,
         "w": 6,
         "h": 4
       },
@@ -198,7 +198,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 4,
+        "y": 8,
         "w": 24,
         "h": 8
       },
@@ -251,7 +251,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 12,
+        "y": 24,
         "w": 14,
         "h": 11
       },
@@ -333,7 +333,7 @@
       },
       "gridPos": {
         "x": 14,
-        "y": 12,
+        "y": 24,
         "w": 10,
         "h": 11
       },
@@ -366,7 +366,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 23,
+        "y": 35,
         "w": 12,
         "h": 10
       },
@@ -399,7 +399,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 23,
+        "y": 35,
         "w": 12,
         "h": 10
       },
@@ -432,7 +432,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 33,
+        "y": 45,
         "w": 12,
         "h": 8
       },
@@ -486,7 +486,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 33,
+        "y": 45,
         "w": 12,
         "h": 8
       },
@@ -519,7 +519,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 41,
+        "y": 53,
         "w": 24,
         "h": 10
       },
@@ -533,7 +533,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT user_id::text AS uuid, count(*) AS requests FROM uploads WHERE $__timeFilter(at) AND user_id IS NOT NULL GROUP BY user_id ORDER BY 2 DESC, 1 LIMIT 50"
+          "rawSql": "SELECT user_id::text AS uuid, coalesce((array_agg(country ORDER BY at DESC) FILTER (WHERE country IS NOT NULL))[1], 'Unknown') AS country, count(*) AS requests FROM uploads WHERE $__timeFilter(at) AND user_id IS NOT NULL GROUP BY user_id ORDER BY 3 DESC, 1 LIMIT 50"
         }
       ],
       "fieldConfig": {
@@ -545,7 +545,7 @@
         "overrides": []
       },
       "options": {},
-      "description": "Users with the most uploads in the time range, up to 50. Uploads without an ID are not shown."
+      "description": "Users with the most uploads in the time range, up to 50, with the latest country seen for each. Uploads without an ID are not shown."
     },
     {
       "id": 13,
@@ -557,7 +557,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 51,
+        "y": 63,
         "w": 6,
         "h": 4
       },
@@ -590,6 +590,344 @@
         }
       },
       "description": "IDs that were handed out in the time range but have not sent an upload yet."
+    },
+    {
+      "id": 14,
+      "title": "Daily users",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pogocalc"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pogocalc"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT count(DISTINCT user_id) AS users FROM uploads WHERE at >= date_trunc('day', now(), 'Europe/Stockholm')"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "description": "Different Shortcut IDs seen since midnight Swedish time, whatever time range is selected."
+    },
+    {
+      "id": 15,
+      "title": "Returning users",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pogocalc"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pogocalc"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT coalesce(avg((days >= 2)::int), 0) AS returning FROM (SELECT count(DISTINCT date_trunc('day', at, 'Europe/Stockholm')) AS days FROM uploads WHERE $__timeFilter(at) AND user_id IS NOT NULL GROUP BY user_id) AS per_user"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "description": "Share of users in the time range who used it on two or more different days."
+    },
+    {
+      "id": 16,
+      "title": "Slow reply time (p95)",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pogocalc"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pogocalc"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT percentile_cont(0.95) WITHIN GROUP (ORDER BY duration_ms) AS p95 FROM uploads WHERE $__timeFilter(at) AND endpoint <> 'maxout'"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "description": "19 of 20 uploads were answered faster than this."
+    },
+    {
+      "id": 17,
+      "title": "Daily users per day",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pogocalc"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pogocalc"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT date_trunc('day', at, 'Europe/Stockholm') AS time, count(DISTINCT user_id) AS users FROM uploads WHERE $__timeFilter(at) AND user_id IS NOT NULL GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          },
+          "min": 0,
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 100,
+            "lineWidth": 0,
+            "barWidthFactor": 0.6
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "description": "Different Shortcut IDs per day, Swedish time."
+    },
+    {
+      "id": 18,
+      "title": "Requests by feature",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pogocalc"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pogocalc"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT date_trunc('day', at, 'Europe/Stockholm') AS time, count(*) FILTER (WHERE endpoint = 'upload') AS upload, count(*) FILTER (WHERE endpoint = 'purified') AS purified, count(*) FILTER (WHERE endpoint = 'maxout') AS maxout FROM uploads WHERE $__timeFilter(at) GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          },
+          "min": 0,
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 100,
+            "lineWidth": 0,
+            "barWidthFactor": 0.6,
+            "stacking": {
+              "mode": "normal"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "upload"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3987e5"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "purified"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#d95926"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "maxout"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#199e70"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [
+            "sum"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "description": "Requests per day, Swedish time. The numbers in the legend are totals for the time range."
+    },
+    {
+      "id": 19,
+      "title": "Latest uploads",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pogocalc"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 67,
+        "w": 24,
+        "h": 18
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pogocalc"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT at, endpoint, country, user_id, pokemon,\n       atk_iv || '/' || def_iv || '/' || sta_iv AS iv, cp,\n       error_kind, duration_ms, results\nFROM uploads\nORDER BY at DESC\nLIMIT 200"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left"
+          }
+        },
+        "overrides": []
+      },
+      "options": {},
+      "description": "The newest 200 rows, whatever time range is selected."
     }
   ]
 }
