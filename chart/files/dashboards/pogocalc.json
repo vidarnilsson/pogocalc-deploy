@@ -485,9 +485,9 @@
         "uid": "pogocalc"
       },
       "gridPos": {
-        "x": 12,
-        "y": 45,
-        "w": 12,
+        "x": 0,
+        "y": 85,
+        "w": 24,
         "h": 8
       },
       "targets": [
@@ -928,6 +928,63 @@
       },
       "options": {},
       "description": "The newest 200 rows, whatever time range is selected."
+    },
+    {
+      "id": 20,
+      "title": "Uploads per user",
+      "type": "barchart",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pogocalc"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 45,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pogocalc"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "WITH per_user AS (SELECT count(*) AS n FROM uploads WHERE $__timeFilter(at) AND user_id IS NOT NULL GROUP BY user_id) SELECT b.label AS uploads, count(per_user.n) AS users FROM (VALUES (1, 1, '1'), (2, 5, '2–5'), (6, 10, '6–10'), (11, 25, '11–25'), (26, 50, '26–50'), (51, NULL, '51+')) AS b(low, high, label) LEFT JOIN per_user ON per_user.n >= b.low AND (b.high IS NULL OR per_user.n <= b.high) GROUP BY b.low, b.label ORDER BY b.low"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          },
+          "min": 0,
+          "decimals": 0,
+          "custom": {
+            "fillOpacity": 100,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "xField": "uploads",
+        "orientation": "vertical",
+        "barWidth": 0.8,
+        "showValue": "auto",
+        "xTickLabelRotation": 0,
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "description": "How many users made how many requests in the time range. Counts every request with an ID, including maxout and failed ones."
     }
   ]
 }
