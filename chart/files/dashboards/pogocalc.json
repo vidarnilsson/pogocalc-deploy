@@ -953,7 +953,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "WITH per_user AS (SELECT count(*) AS n FROM uploads WHERE $__timeFilter(at) AND user_id IS NOT NULL GROUP BY user_id) SELECT b.label AS uploads, count(per_user.n) AS users FROM (VALUES (1, 1, '1'), (2, 5, '2–5'), (6, 10, '6–10'), (11, 25, '11–25'), (26, 50, '26–50'), (51, NULL, '51+')) AS b(low, high, label) LEFT JOIN per_user ON per_user.n >= b.low AND (b.high IS NULL OR per_user.n <= b.high) GROUP BY b.low, b.label ORDER BY b.low"
+          "rawSql": "WITH per_user AS (SELECT count(*) AS n FROM uploads WHERE $__timeFilter(at) AND user_id IS NOT NULL GROUP BY user_id) SELECT b.label AS uploads, count(per_user.n) AS users FROM (VALUES (1, 1, '1'), (2, 5, '2–5'), (6, 10, '6–10'), (11, 25, '11–25'), (26, 50, '26–50'), (51, 100, '51–100'), (101, 200, '101–200'), (201, NULL, '201+')) AS b(low, high, label) LEFT JOIN per_user ON per_user.n >= b.low AND (b.high IS NULL OR per_user.n <= b.high) GROUP BY b.low, b.label ORDER BY b.low"
         }
       ],
       "fieldConfig": {
