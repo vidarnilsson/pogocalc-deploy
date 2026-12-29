@@ -1,5 +1,5 @@
 app:
-  image: ghcr.io/vidarnilsson/pogocalc:sha-c8a73b4
+  image: ghcr.io/vidarnilsson/pogocalc:sha-02d559e
   # Whole cores. Used both as the CPU limit and as OCR_WORKERS.
   cpu: 4
   cpuRequest: 500m
