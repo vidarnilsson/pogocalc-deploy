@@ -85,7 +85,7 @@ spec:
       http:
         paths:
           # The backend's routes. Add new ones here to serve them on this name.
-          {{- range list "/upload" "/purified" "/maxout" "/uuid" "/health" }}
+          {{- range list "/upload" "/purified" "/maxout" "/uuid" "/pokemon" "/health" }}
           - path: {{ . }}
             pathType: Exact
             backend:
