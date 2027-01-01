@@ -985,6 +985,164 @@
         }
       },
       "description": "How many users made how many requests in the time range. Counts every request with an ID, including maxout and failed ones."
+    },
+    {
+      "id": 21,
+      "title": "Full page opened per upload",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pogocalc"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 93,
+        "w": 6,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pogocalc"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT (SELECT count(*) FROM page_views WHERE $__timeFilter(at) AND change IS NULL)::float / nullif((SELECT count(*) FROM uploads WHERE $__timeFilter(at) AND endpoint = 'upload' AND client_version = 'v2' AND at >= (SELECT min(at) FROM page_views)), 0) AS opened"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "description": "Times the full page was opened, as a share of the uploads from Shortcuts that can open it (v2). Counted from the first saved page view. Reloading the page counts as opening it again, so this can pass 100%."
+    },
+    {
+      "id": 22,
+      "title": "Full page opened per day",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pogocalc"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 93,
+        "w": 9,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pogocalc"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT date_trunc('day', at, 'Europe/Stockholm') AS time, count(*) AS opened FROM page_views WHERE $__timeFilter(at) AND change IS NULL GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          },
+          "min": 0,
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 100,
+            "lineWidth": 0,
+            "barWidthFactor": 0.6
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "description": "Per day, Swedish time. Changes made on the page are not counted."
+    },
+    {
+      "id": 23,
+      "title": "What is changed on the full page",
+      "type": "barchart",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pogocalc"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 93,
+        "w": 9,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pogocalc"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT f.label AS feature, count(v.id) AS changes FROM (VALUES (1, 'name', 'Name'), (2, 'iv', 'IVs'), (3, 'cp', 'CP'), (4, 'form', 'Form'), (5, 'shadow', 'Shadow'), (6, 'purified', 'Purified')) AS f(sort, change, label) LEFT JOIN page_views v ON v.change = f.change AND $__timeFilter(v.at) AND CASE f.change WHEN 'cp' THEN v.cp WHEN 'form' THEN v.form WHEN 'shadow' THEN v.shadow WHEN 'purified' THEN v.purified ELSE true END GROUP BY f.sort, f.label ORDER BY f.sort"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          },
+          "min": 0,
+          "decimals": 0,
+          "custom": {
+            "fillOpacity": 100,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "xField": "feature",
+        "orientation": "vertical",
+        "barWidth": 0.8,
+        "showValue": "auto",
+        "xTickLabelRotation": 0,
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "description": "How often each field was changed. Turning Shadow or Purified off, clearing the CP and going back to all forms are not counted. One person changing three IVs counts three times."
     }
   ]
 }
